@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import logger from "../winston";
 import { HttpException } from "./http-exception";
+import { serializeError } from "./log-error";
 
 export default (
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -11,6 +12,8 @@ export default (
   _next: NextFunction
 ) => {
   const errorLogger = logger.child({ source: "errorHandler" });
+  errorLogger.debug(serializeError(err));
+
   if (err instanceof HttpException) {
     res.status(err.code).send({
       code: err.code,
@@ -24,8 +27,7 @@ export default (
       ),
     });
   } else {
-    errorLogger.error(err);
-    errorLogger.error(err?.stack);
+    errorLogger.error(serializeError(err));
 
     res.status(500).send({
       code: 500,
