@@ -1,3 +1,9 @@
+## [1.1.6](https://github.com/rrivirr/data-api/compare/v1.1.5...v1.1.6) (2026-12-08)
+
+### Bug Fixes
+
+* sanitize error logs ([f37c6be](https://github.com/rrivirr/data-api/commit/f37c6be2e5c35634852a80d7356672a64529a2fb))
+
 ## [1.1.5](https://github.com/rrivirr/data-api/compare/v1.1.4...v1.1.5) (2026-11-16)
 
 ### Bug Fixes
