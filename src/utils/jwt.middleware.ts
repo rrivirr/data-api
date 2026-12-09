@@ -7,6 +7,11 @@ export const jwtMiddleware = async (
   _res: Response,
   next: NextFunction,
 ) => {
+  // Existing systems still call the legacy GET /readings/:eui without a token.
+  if (req.method === "GET" && /^\/readings\/[^/]+\/?$/i.test(req.path)) {
+    return next();
+  }
+
   const authorization = req.headers["authorization"];
   if (!authorization?.startsWith("Bearer ")) {
     throw new HttpException(401, "invalid access token");

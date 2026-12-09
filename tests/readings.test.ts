@@ -11,6 +11,7 @@ const rows = [
 ];
 
 vi.mock("../src/service/reading.service", () => ({
+  getReadings: vi.fn(async () => rows),
   getReadingsInWindows: vi.fn(async () => rows),
 }));
 
@@ -35,7 +36,10 @@ afterAll(async () => {
   await keycloak.stop();
 });
 
-beforeEach(() => vi.mocked(readingService.getReadingsInWindows).mockClear());
+beforeEach(() => {
+  vi.mocked(readingService.getReadingsInWindows).mockClear();
+  vi.mocked(readingService.getReadings).mockClear();
+});
 afterEach(() => vi.useRealTimers());
 
 /** `verifyJwtToken` from a fresh copy of the module, so its key cache starts empty. */
@@ -69,25 +73,51 @@ const serviceToken = (clientId = "data-api") =>
     preferred_username: `service-account-${clientId}`,
   });
 
-describe("public access", () => {
-  it("needs a service token for anything under /readings, and sends no CORS", async () => {
+describe("legacy GET /readings/:eui", () => {
+  it("serves the old endpoint without a token and sends no CORS", async () => {
     const response = await fetch(`${baseUrl}/readings/E1`, {
       headers: { Origin: "https://app.dev.rriv.org" },
     });
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      { temperature: 21.5, timestamp: "2026-01-05T00:00:00.000Z" },
+    ]);
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 
-  it("no longer serves the old GET /readings/:eui, even to rriv-api", async () => {
-    const response = await fetch(`${baseUrl}/readings/E1`, {
-      headers: { Authorization: `Bearer ${await serviceToken()}` },
+  it("passes the old query parameters through", async () => {
+    const response = await fetch(
+      `${baseUrl}/readings/E1?rangeStart=2026-01-02T00:00:00.000Z&rangeEnd=2026-01-06T00:00:00.000Z&limit=10&offset=5&order=asc&format=json`,
+    );
+    expect(response.status).toBe(200);
+    expect(readingService.getReadings).toHaveBeenCalledWith({
+      eui: "E1",
+      rangeStart: new Date("2026-01-02T00:00:00.000Z"),
+      rangeEnd: new Date("2026-01-06T00:00:00.000Z"),
+      limit: 10,
+      offset: 5,
+      order: "asc",
+      orderBy: "createdAt",
     });
-    expect(response.status).toBe(404);
+  });
+
+  it("returns CSV with the old filename", async () => {
+    const response = await fetch(
+      `${baseUrl}/readings/E1?rangeStart=2026-01-02T00:00:00.000Z&rangeEnd=2026-01-06T00:00:00.000Z&format=csv`,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toMatch(/^text\/csv/);
+    expect(response.headers.get("content-disposition")).toMatch(
+      /^attachment; filename=E1_2026-01-02T00:00:00.000Z_2026-01-06T00:00:00.000Z_readings.csv$/,
+    );
+    expect(await response.text()).toBe(
+      "temperature,timestamp\n21.5,2026-01-05T00:00:00.000Z\n",
+    );
   });
 });
 
 describe("POST /readings", () => {
-  it("serves readings in the given windows to the data-api service account", async () => {
+  it("serves readings in the given windows", async () => {
     const response = await post(`Bearer ${await serviceToken()}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([
