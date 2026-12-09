@@ -1,3 +1,9 @@
+## [1.1.7](https://github.com/rrivirr/data-api/compare/v1.1.6...v1.1.7) (2026-12-09)
+
+### Bug Fixes
+
+* backwards compatibility ([e66be17](https://github.com/rrivirr/data-api/commit/e66be17ad9e10aed466f342e190bd1144e9661d0))
+
 ## [1.1.6](https://github.com/rrivirr/data-api/compare/v1.1.5...v1.1.6) (2026-12-08)
 
 ### Bug Fixes
